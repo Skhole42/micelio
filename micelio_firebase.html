@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>MICELIO</title>
+<link href="https://fonts.googleapis.com/css2?family=IM+Fell+English:ital@0;1&family=Source+Code+Pro:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07090a;--surf:#0c1110;--surf2:#101816;--line:#1a2820;
+  --text:#cce8d8;--dim:#3a5a42;
+  --a:#4a8c5c;--a-b:#72c490;--a-d:#1a3222;
+  --p:#b8922a;--p-b:#e2be5a;--p-d:#3e2800;
+  --hum:#3a8fb5;--mat:#8b6040;--danger:#c03030;
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{
+  font-family:'Source Code Pro',monospace;
+  background:var(--bg);color:var(--text);min-height:100vh;overflow-x:hidden;
+  background-image:linear-gradient(rgba(72,140,92,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(72,140,92,.035) 1px,transparent 1px);
+  background-size:36px 36px;
+}
+
+/* ── LOBBY ── */
+.lobby{
+  position:fixed;inset:0;z-index:200;background:var(--bg);
+  display:flex;align-items:center;justify-content:center;
+}
+.lobby.gone{display:none}
+.lbox{
+  border:1px solid var(--line);padding:44px 52px;text-align:center;
+  background:var(--surf);max-width:380px;width:92%;position:relative;
+}
+.lbox::before{content:'';position:absolute;inset:5px;border:1px solid var(--line);pointer-events:none;}
+.l-title{font-family:'IM Fell English',serif;font-size:2.4rem;letter-spacing:7px;margin-bottom:6px;}
+.l-sub{font-size:.48rem;letter-spacing:3px;color:var(--dim);margin-bottom:32px;font-style:italic;}
+.l-sect{font-size:.44rem;letter-spacing:4px;color:var(--dim);margin-bottom:10px;text-align:left;}
+.l-btn{
+  display:block;width:100%;padding:13px;margin-bottom:8px;
+  border:1px solid;background:transparent;
+  font-family:'Source Code Pro',monospace;font-size:.6rem;font-weight:600;
+  letter-spacing:3px;cursor:pointer;transition:all .2s;
+}
+.l-btn.host{border-color:var(--a);color:var(--a-b);}
+.l-btn.host:hover{background:rgba(74,140,92,.12);}
+.l-btn.join-a{border-color:var(--a);color:var(--a);}
+.l-btn.join-a:hover{background:var(--a-d);}
+.l-btn.join-p{border-color:var(--p);color:var(--p);}
+.l-btn.join-p:hover{background:var(--p-d);}
+.l-divider{border:none;border-top:1px solid var(--line);margin:18px 0;}
+.code-row{display:flex;gap:6px;margin-bottom:8px;}
+.code-in{
+  flex:1;padding:10px;background:var(--surf2);border:1px solid var(--line);
+  color:var(--text);font-family:'Source Code Pro',monospace;font-size:.9rem;
+  font-weight:600;letter-spacing:6px;text-align:center;text-transform:uppercase;outline:none;
+}
+.code-in:focus{border-color:var(--dim);}
+.code-in::placeholder{letter-spacing:2px;font-size:.55rem;color:var(--dim);}
+.code-in.err{border-color:var(--danger);animation:shake .3s;}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.room-code-disp{
+  padding:14px;border:1px solid var(--a);background:rgba(74,140,92,.07);
+  font-size:2rem;font-weight:600;letter-spacing:12px;color:var(--a-b);
+  text-align:center;margin-bottom:8px;font-family:'Source Code Pro',monospace;
+}
+.room-code-lbl{font-size:.44rem;letter-spacing:3px;color:var(--dim);text-align:center;margin-bottom:16px;}
+.waiting{
+  padding:10px;border:1px solid var(--line);background:var(--surf2);
+  font-size:.5rem;letter-spacing:2px;color:var(--dim);text-align:center;
+}
+.waiting b{color:var(--text);}
+.l-err{font-size:.5rem;color:var(--danger);letter-spacing:2px;margin-top:6px;min-height:16px;}
+.l-loading{
+  font-size:.5rem;letter-spacing:3px;color:var(--dim);
+  animation:blink 1.2s infinite;
+}
+
+/* ── CONN BADGE ── */
+.conn-badge{
+  position:fixed;bottom:8px;right:8px;z-index:60;
+  padding:4px 9px;border:1px solid;font-size:.44rem;letter-spacing:2px;
+  pointer-events:none;
+}
+.conn-badge.online{border-color:var(--a);color:var(--a);background:rgba(74,140,92,.1);}
+.conn-badge.offline{border-color:var(--danger);color:var(--danger);background:rgba(192,48,48,.1);}
+
+/* ── NAV ── */
+.nav{
+  position:sticky;top:0;z-index:50;
+  display:grid;grid-template-columns:1fr 1fr 1fr;
+  background:var(--surf);border-bottom:1px solid var(--line);
+}
+.nav-tab{
+  padding:12px 8px;text-align:center;font-size:.55rem;font-weight:600;letter-spacing:3px;
+  border:none;background:transparent;cursor:pointer;transition:all .2s;
+  border-bottom:3px solid transparent;color:var(--dim);font-family:'Source Code Pro',monospace;
+}
+.nav-tab.active-a{color:var(--a-b);border-bottom-color:var(--a);}
+.nav-tab.active-p{color:var(--p-b);border-bottom-color:var(--p);}
+.nav-tab.active-t{color:var(--text);border-bottom-color:var(--dim);}
+
+/* ── VIEWS ── */
+.view{display:none}.view.show{display:block}
+
+/* ── TABLERO ── */
+.tb-header{
+  padding:12px 20px;background:var(--surf);border-bottom:1px solid var(--line);
+  display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:6px;
+}
+.tb-meta{display:flex;gap:16px;font-size:.52rem;letter-spacing:2px;color:var(--dim);}
+.tb-meta b{color:var(--text);}
+.ph-tag{display:inline-block;padding:3px 9px;border:1px solid;font-size:.5rem;font-weight:600;letter-spacing:3px;}
+.ph-tag.colonizar{border-color:var(--a);color:var(--a-b);}
+.ph-tag.dispersar{border-color:var(--p);color:var(--p-b);}
+.ph-tag.resolver{border-color:var(--dim);color:var(--text);}
+.inds{display:grid;grid-template-columns:1fr 1fr;border-bottom:1px solid var(--line);}
+.ind{padding:11px 18px;display:flex;align-items:center;gap:12px;border-right:1px solid var(--line);}
+.ind:last-child{border-right:none;}
+.ind-lbl{font-size:.46rem;letter-spacing:4px;color:var(--dim);min-width:68px;}
+.ind-bar-w{flex:1;height:6px;background:rgba(255,255,255,.05);}
+.ind-bar{height:100%;transition:width .5s;}
+.ind-val{font-size:1.05rem;font-weight:600;min-width:24px;text-align:right;}
+.ind-btns{display:flex;gap:3px;}
+.ib{width:22px;height:22px;border:1px solid var(--line);background:var(--surf2);color:var(--dim);font-size:.7rem;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all .15s;font-family:'Source Code Pro',monospace;}
+.ib:hover{color:var(--text);border-color:var(--dim);}
+.ind.danger{background:rgba(192,48,48,.07);}
+.ind.warn{background:rgba(210,140,30,.05);}
+.tb-main{display:grid;grid-template-columns:1fr 256px;}
+.zones-wrap{padding:14px 18px;border-right:1px solid var(--line);}
+.zones-lbl{font-size:.46rem;letter-spacing:4px;color:var(--dim);margin-bottom:10px;}
+.zones-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;}
+.zone{border:1px solid var(--line);padding:9px;background:var(--surf);position:relative;}
+.zone.za{border-color:var(--a);border-top:2px solid var(--a-b);}
+.zone.zp{border-color:var(--p);border-top:2px solid var(--p-b);}
+.zone.zn{border-top:2px solid var(--dim);}
+.z-id{font-size:.4rem;letter-spacing:3px;color:var(--dim);margin-bottom:2px;}
+.z-name{font-family:'IM Fell English',serif;font-size:.88rem;margin-bottom:6px;line-height:1.2;}
+.tug{height:4px;background:rgba(255,255,255,.04);margin-bottom:4px;display:flex;}
+.tug-a{background:var(--a);transition:flex .4s;}
+.tug-p{background:var(--p);transition:flex .4s;}
+.z-cnt{display:flex;justify-content:space-between;font-size:.58rem;margin-bottom:5px;}
+.z-ca{color:var(--a-b);font-weight:600;}.z-cp{color:var(--p-b);font-weight:600;}
+.z-cc{font-size:.42rem;letter-spacing:2px;color:var(--dim);}
+.z-acts{display:flex;gap:3px;}
+.zb{flex:1;padding:4px 0;border:1px solid;background:transparent;font-family:'Source Code Pro',monospace;font-size:.46rem;font-weight:600;letter-spacing:1px;cursor:pointer;transition:all .15s;}
+.zb.za{border-color:var(--a-d);color:var(--a);}.zb.za:hover{background:var(--a-d);}
+.zb.zp{border-color:var(--p-d);color:var(--p);}.zb.zp:hover{background:var(--p-d);}
+.zb.sab{border-color:var(--p-d);color:var(--p-b);}.zb.sab:hover{background:rgba(184,146,42,.12);}
+.tb-side{display:flex;flex-direction:column;overflow:hidden;}
+.sc-row{padding:9px 13px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);}
+.sc-name{font-family:'IM Fell English',serif;font-size:.82rem;letter-spacing:2px;}
+.sc-name.sa{color:var(--a-b)}.sc-name.sp{color:var(--p-b)}
+.sc-sub{font-size:.4rem;letter-spacing:3px;color:var(--dim);}
+.sc-num{font-size:1.8rem;font-weight:600;}
+.sc-num.sa{color:var(--a-b)}.sc-num.sp{color:var(--p-b)}
+.sc-btns{display:flex;flex-direction:column;gap:3px;}
+.sco-btn{padding:3px 6px;border:1px solid var(--line);background:var(--surf2);color:var(--dim);font-family:'Source Code Pro',monospace;font-size:.48rem;cursor:pointer;letter-spacing:1px;transition:all .15s;}
+.sco-btn:hover{color:var(--text);border-color:var(--dim);}
+.ph-ctrl{padding:9px 13px;border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:5px;}
+.ph-lbl{font-size:.44rem;letter-spacing:3px;color:var(--dim);}
+.ph-btn{padding:8px;border:1px solid var(--a);background:rgba(74,140,92,.1);color:var(--a-b);font-family:'Source Code Pro',monospace;font-size:.52rem;font-weight:600;letter-spacing:2px;cursor:pointer;transition:all .2s;text-align:center;}
+.ph-btn:hover{background:rgba(74,140,92,.2);}
+.turn-disp{padding:6px;border:1px solid var(--line);background:var(--surf2);font-size:.48rem;letter-spacing:2px;text-align:center;}
+.tw{font-weight:600;}.tw.ta{color:var(--a-b)}.tw.tp{color:var(--p-b)}
+.rst-btn{padding:5px;border:1px solid rgba(192,48,48,.3);background:transparent;color:rgba(192,48,48,.6);font-family:'Source Code Pro',monospace;font-size:.44rem;letter-spacing:2px;cursor:pointer;transition:all .15s;text-align:center;}
+.rst-btn:hover{color:var(--danger);border-color:var(--danger);}
+.log-wrap{flex:1;display:flex;flex-direction:column;overflow:hidden;min-height:140px;}
+.log-hdr{padding:6px 13px;border-bottom:1px solid var(--line);font-size:.44rem;letter-spacing:3px;color:var(--dim);display:flex;justify-content:space-between;}
+.log-clr{background:none;border:none;color:var(--dim);font-size:.44rem;font-family:'Source Code Pro',monospace;cursor:pointer;letter-spacing:1px;}
+.log-clr:hover{color:var(--danger);}
+.log-body{flex:1;overflow-y:auto;padding:3px 0;}
+.log-body::-webkit-scrollbar{width:2px;}
+.log-body::-webkit-scrollbar-thumb{background:var(--line);}
+.le{padding:3px 13px;font-size:.48rem;line-height:1.5;border-bottom:1px solid rgba(255,255,255,.02);display:grid;grid-template-columns:32px 34px 1fr;gap:3px;animation:fadeIn .3s ease;}
+@keyframes fadeIn{from{opacity:0;transform:translateY(-3px)}to{opacity:1;transform:none}}
+.le-t{color:var(--dim)}.le-w{font-weight:600}
+.le-w.la{color:var(--a)}.le-w.lp{color:var(--p)}.le-w.ls{color:#666}
+.le-x{color:var(--dim);}
+
+/* ── PLAYER BOARDS ── */
+.pb{max-width:520px;margin:0 auto;padding:0 0 24px;}
+.pb-hdr{padding:13px 15px 11px;background:var(--surf);border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:flex-end;position:sticky;top:44px;z-index:10;}
+.pb-fname{font-family:'IM Fell English',serif;font-size:1.7rem;letter-spacing:4px;line-height:1;}
+.pb-fsub{font-size:.42rem;letter-spacing:4px;color:var(--dim);margin-top:3px;font-style:italic;}
+.pb-vp{font-size:1.9rem;font-weight:600;line-height:1;text-align:right;}
+.pb-vpl{font-size:.4rem;letter-spacing:3px;color:var(--dim);margin-top:2px;text-align:right;}
+.turn-ban{margin:10px 12px;padding:9px 14px;border:1px solid;font-size:.56rem;font-weight:600;letter-spacing:3px;text-align:center;cursor:pointer;}
+.turn-ban.act-a{border-color:var(--a);color:var(--a-b);background:rgba(74,140,92,.1);animation:pulse 2s infinite;}
+.turn-ban.act-p{border-color:var(--p);color:var(--p-b);background:rgba(184,146,42,.1);animation:pulse2 2s infinite;}
+.turn-ban.wait{border-color:var(--line);color:var(--dim);}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(74,140,92,.3)}50%{box-shadow:0 0 0 5px rgba(74,140,92,0)}}
+@keyframes pulse2{0%,100%{box-shadow:0 0 0 0 rgba(184,146,42,.3)}50%{box-shadow:0 0 0 5px rgba(184,146,42,0)}}
+.draw-btn{display:block;width:calc(100% - 24px);margin:0 12px 10px;padding:11px;border:1px solid;background:transparent;font-family:'Source Code Pro',monospace;font-size:.58rem;font-weight:600;letter-spacing:3px;text-align:center;cursor:pointer;transition:all .2s;}
+.draw-btn.da{border-color:rgba(74,140,92,.4);color:var(--a-b);}.draw-btn.da:hover{background:rgba(74,140,92,.12);}
+.draw-btn.dp{border-color:rgba(184,146,42,.4);color:var(--p-b);}.draw-btn.dp:hover{background:rgba(184,146,42,.12);}
+.sec{margin:0 12px 10px;border:1px solid var(--line);background:var(--surf);}
+.sec-t{padding:5px 11px;font-size:.44rem;letter-spacing:4px;color:var(--dim);border-bottom:1px solid var(--line);background:var(--surf2);}
+.sec-b{padding:10px 11px;}
+.card{background:var(--surf2);border:1px solid var(--line);padding:8px 10px;margin-bottom:6px;position:relative;}
+.card:last-child{margin-bottom:0;}
+.card.played{opacity:.25;border-left-color:var(--line)!important;}
+.card.played::after{content:'JUGADA';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:.48rem;letter-spacing:4px;color:var(--dim);}
+.card.ca{border-left:3px solid var(--a);}.card.cp{border-left:3px solid var(--p);}
+.c-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:6px;}
+.c-name{font-family:'IM Fell English',serif;font-size:.88rem;letter-spacing:1px;line-height:1.2;}
+.c-cost{padding:1px 7px;font-size:.68rem;font-weight:600;flex-shrink:0;}
+.c-cost.ca{background:var(--a);color:var(--bg);}.c-cost.cp{background:var(--p);color:var(--bg);}
+.c-type{font-size:.4rem;letter-spacing:3px;color:var(--dim);margin:2px 0;}
+.c-eff{font-size:.53rem;color:var(--dim);line-height:1.55;margin-top:2px;}
+.kw{font-weight:600;}.kw.ka{color:var(--a-b)}.kw.kp{color:var(--p-b)}
+.c-acts{display:flex;gap:3px;margin-top:6px;}
+.cta{flex:1;padding:5px 2px;border:1px solid;background:transparent;font-family:'Source Code Pro',monospace;font-size:.45rem;font-weight:600;letter-spacing:1px;cursor:pointer;transition:all .15s;text-align:center;line-height:1.3;}
+.cta.col{border-color:var(--a-d);color:var(--a);}.cta.col:hover{background:var(--a-d);}
+.cta.bld{border-color:rgba(114,196,144,.3);color:var(--a-b);}.cta.bld:hover{background:rgba(74,140,92,.1);}
+.cta.dis{border-color:var(--p-d);color:var(--p);}.cta.dis:hover{background:var(--p-d);}
+.cta.sab{border-color:rgba(226,190,90,.3);color:var(--p-b);}.cta.sab:hover{background:rgba(184,146,42,.12);}
+.cta.reg{border-color:rgba(58,143,181,.3);color:var(--hum);}.cta.reg:hover{background:rgba(58,143,181,.08);}
+.cta.dsc{flex:0 0 26px;border-color:var(--line);color:var(--dim);}.cta.dsc:hover{color:var(--danger);border-color:var(--danger);}
+.res-g{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;}
+.res{background:var(--surf2);border:1px solid var(--line);padding:8px 6px;text-align:center;}
+.res-ic{font-size:.9rem;margin-bottom:2px;}
+.res-v{font-size:1.15rem;font-weight:600;line-height:1;}
+.res-v.ra{color:var(--a-b)}.res-v.rp{color:var(--p-b)}
+.res-l{font-size:.38rem;letter-spacing:2px;color:var(--dim);margin-top:2px;}
+.res-c{display:flex;gap:3px;margin-top:5px;}
+.rb{flex:1;padding:3px;background:var(--surf);border:1px solid var(--line);color:var(--dim);font-family:'Source Code Pro',monospace;font-size:.65rem;font-weight:700;cursor:pointer;transition:all .15s;}
+.rb:hover{color:var(--text);border-color:var(--dim);}
+.str{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surf2);border:1px solid var(--line);cursor:pointer;margin-bottom:5px;transition:all .2s;}
+.str:last-child{margin-bottom:0;}.str.built{border-color:var(--a);background:rgba(74,140,92,.06);}
+.str-ic{width:15px;height:15px;border:1px solid var(--a);display:flex;align-items:center;justify-content:center;font-size:.52rem;color:var(--a);font-weight:700;flex-shrink:0;}
+.str.built .str-ic{background:var(--a);color:var(--bg);}
+.str-n{font-size:.56rem;flex:1;}.str-e{font-size:.45rem;color:var(--dim);}
+.str-co{font-size:.5rem;color:var(--a);font-weight:600;}
+.dt{display:flex;gap:4px;flex-wrap:wrap;}
+.dt-l{font-size:.42rem;letter-spacing:2px;color:var(--dim);margin-bottom:4px;}
+.dtc{width:25px;height:25px;border:1px solid var(--line);background:var(--surf2);display:flex;align-items:center;justify-content:center;font-size:.58rem;cursor:pointer;transition:all .2s;color:var(--dim);}
+.dtc.on{background:var(--p);color:var(--bg);border-color:var(--p-b);}
+.obj{display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--surf2);border:1px solid var(--line);cursor:pointer;margin-bottom:5px;}
+.obj:last-child{margin-bottom:0;}.obj.done{opacity:.35;}
+.obj-ck{width:14px;height:14px;border:1px solid;display:flex;align-items:center;justify-content:center;font-size:.48rem;flex-shrink:0;}
+.obj-ck.oa{border-color:var(--a);color:var(--a);}.obj-ck.op{border-color:var(--p);color:var(--p);}
+.obj.done .obj-ck{background:var(--a);color:var(--bg);}.obj.done.po .obj-ck{background:var(--p);}
+.obj-t{font-size:.53rem;line-height:1.5;flex:1;}
+.obj-v{font-size:.56rem;font-weight:600;}
+.obj-v.oa{color:var(--a)}.obj-v.op{color:var(--p)}
+.notes{width:100%;background:var(--surf2);border:1px solid var(--line);color:var(--text);font-family:'Source Code Pro',monospace;font-size:.56rem;padding:8px;resize:none;min-height:60px;outline:none;line-height:1.7;}
+.notes:focus{border-color:var(--dim);}.notes::placeholder{color:var(--dim);}
+.ml{max-height:80px;overflow-y:auto;}
+.ml-i{padding:2px 0;font-size:.48rem;color:var(--dim);border-bottom:1px solid rgba(255,255,255,.02);line-height:1.5;}
+.ml-i b{font-weight:600;}.ml-i b.ma{color:var(--a)}.ml-i b.mp{color:var(--p)}
+.ml::-webkit-scrollbar{width:2px;}
+.ml::-webkit-scrollbar-thumb{background:var(--line);}
+
+/* ── OVERLAYS ── */
+.col-ov{display:none;position:fixed;inset:0;pointer-events:none;z-index:80;align-items:center;justify-content:center;background:rgba(192,48,48,.1);}
+.col-ov.show{display:flex;}
+.col-msg{font-family:'IM Fell English',serif;font-size:2rem;letter-spacing:8px;color:var(--danger);text-shadow:0 0 30px rgba(192,48,48,.5);animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.confirm-ov{display:none;position:fixed;inset:0;z-index:95;background:rgba(0,0,0,.88);align-items:center;justify-content:center;}
+.confirm-ov.show{display:flex;}
+.confirm-box{border:1px solid rgba(192,48,48,.5);padding:32px 40px;text-align:center;background:var(--surf);max-width:300px;width:90%;position:relative;}
+.confirm-box::before{content:'';position:absolute;inset:4px;border:1px solid rgba(192,48,48,.2);pointer-events:none;}
+.confirm-icon{font-size:1.5rem;margin-bottom:10px;color:var(--danger);}
+.confirm-title{font-family:'IM Fell English',serif;font-size:1rem;letter-spacing:3px;margin-bottom:6px;}
+.confirm-sub{font-size:.5rem;letter-spacing:2px;color:var(--dim);margin-bottom:24px;line-height:1.7;}
+.confirm-btns{display:grid;grid-template-columns:1fr 1fr;gap:7px;}
+.confirm-cancel{padding:9px;border:1px solid var(--line);background:transparent;color:var(--dim);font-family:'Source Code Pro',monospace;font-size:.52rem;letter-spacing:2px;cursor:pointer;transition:all .15s;}
+.confirm-cancel:hover{color:var(--text);border-color:var(--dim);}
+.confirm-ok{padding:9px;border:1px solid var(--danger);background:rgba(192,48,48,.1);color:var(--danger);font-family:'Source Code Pro',monospace;font-size:.52rem;font-weight:600;letter-spacing:2px;cursor:pointer;transition:all .15s;}
+.confirm-ok:hover{background:rgba(192,48,48,.22);}
+.win-ov{display:none;position:fixed;inset:0;z-index:90;background:rgba(0,0,0,.92);align-items:center;justify-content:center;}
+.win-ov.show{display:flex;}
+.win-box{border:1px solid var(--line);padding:44px 60px;text-align:center;background:var(--surf);position:relative;}
+.win-box::before{content:'';position:absolute;inset:5px;border:1px solid var(--line);pointer-events:none;}
+.win-title{font-family:'IM Fell English',serif;font-size:2.5rem;letter-spacing:7px;margin-bottom:7px;}
+.win-sub{font-size:.52rem;letter-spacing:3px;color:var(--dim);margin-bottom:24px;font-style:italic;}
+.win-close{padding:8px 26px;border:1px solid var(--line);background:transparent;color:var(--text);font-family:'Source Code Pro',monospace;font-size:.52rem;letter-spacing:2px;cursor:pointer;}
+.win-close:hover{border-color:var(--dim);}
+</style>
+</head>
+<body>
+
+<!-- ══ LOBBY ══════════════════════════════════════════════════════════════════ -->
+<div class="lobby" id="lobby">
+  <div class="lbox">
+    <div class="l-title">MICELIO</div>
+    <div class="l-sub">Selecciona tu rol para esta partida</div>
+
+    <div id="lobby-main">
+      <div class="l-sect">CREAR NUEVA SALA</div>
+      <button class="l-btn host" onclick="createRoom()">◈ CREAR SALA Y SER FACILITADOR</button>
+
+      <hr class="l-divider">
+
+      <div class="l-sect">UNIRSE A SALA EXISTENTE</div>
+      <div class="code-row">
+        <input class="code-in" id="room-input" maxlength="4" placeholder="Código (4 letras)" oninput="this.value=this.value.toUpperCase()">
+      </div>
+      <button class="l-btn join-a" onclick="joinRoom('a')">▲ UNIRSE COMO AMANITA</button>
+      <button class="l-btn join-p" onclick="joinRoom('p')">◉ UNIRSE COMO PÁNAEOLUS</button>
+      <div class="l-err" id="lobby-err"></div>
+    </div>
+
+    <div id="lobby-waiting" style="display:none">
+      <div class="room-code-disp" id="room-code-disp">----</div>
+      <div class="room-code-lbl">Comparte este código con los jugadores</div>
+      <div class="waiting" id="waiting-msg">Esperando jugadores...</div>
+      <div class="l-err" id="lobby-err2"></div>
+    </div>
+
+    <div class="l-loading" id="lobby-loading" style="display:none;margin-top:16px;">CONECTANDO...</div>
+  </div>
+</div>
+
+<!-- ══ APP ════════════════════════════════════════════════════════════════════ -->
+<nav class="nav" id="main-nav" style="display:none">
+  <button class="nav-tab active-t" onclick="showView('tablero')">◈ TABLERO</button>
+  <button class="nav-tab" onclick="showView('amanita')">▲ AMANITA</button>
+  <button class="nav-tab" onclick="showView('panaeolus')">◉ PÁNAEOLUS</button>
+</nav>
+
+<!-- TABLERO CENTRAL -->
+<div id="view-tablero" class="view show">
+  <div class="tb-header">
+    <div style="font-family:'IM Fell English',serif;font-size:1.5rem;letter-spacing:5px;">MICELIO</div>
+    <div class="tb-meta">
+      <span>RONDA <b id="t-ronda">1</b>/7</span>
+      <span id="t-phase-tag" class="ph-tag colonizar">COLONIZAR</span>
+      <span>TURNO <b id="t-turn" style="color:var(--a-b)">AMANITA</b></span>
+    </div>
+  </div>
+  <div class="inds">
+    <div class="ind" id="ind-hum">
+      <div class="ind-lbl">HUMEDAD</div>
+      <div class="ind-bar-w"><div class="ind-bar" id="bar-hum" style="background:var(--hum);width:80%"></div></div>
+      <div class="ind-val" id="val-hum" style="color:var(--hum)">8</div>
+      <div class="ind-btns">
+        <button class="ib" onclick="adjInd('hum',-1)">−</button>
+        <button class="ib" onclick="adjInd('hum',1)">+</button>
+      </div>
+    </div>
+    <div class="ind" id="ind-mat">
+      <div class="ind-lbl">MATERIA</div>
+      <div class="ind-bar-w"><div class="ind-bar" id="bar-mat" style="background:var(--mat);width:80%"></div></div>
+      <div class="ind-val" id="val-mat" style="color:var(--mat)">8</div>
+      <div class="ind-btns">
+        <button class="ib" onclick="adjInd('mat',-1)">−</button>
+        <button class="ib" onclick="adjInd('mat',1)">+</button>
+      </div>
+    </div>
+  </div>
+  <div class="tb-main">
+    <div class="zones-wrap">
+      <div class="zones-lbl">ZONAS DEL SOTOBOSQUE</div>
+      <div class="zones-grid" id="zones-grid"></div>
+    </div>
+    <div class="tb-side">
+      <div class="sc-row">
+        <div><div class="sc-name sa">AMANITA</div><div class="sc-sub">DOMINANCIA</div></div>
+        <div class="sc-num sa" id="sc-a">0</div>
+        <div class="sc-btns">
+          <button class="sco-btn" onclick="adjScore('a',1)">+1 VP</button>
+          <button class="sco-btn" onclick="adjScore('a',-1)">−1 VP</button>
+        </div>
+      </div>
+      <div class="sc-row">
+        <div><div class="sc-name sp">PÁNAEOLUS</div><div class="sc-sub">RESILIENCIA</div></div>
+        <div class="sc-num sp" id="sc-p">0</div>
+        <div class="sc-btns">
+          <button class="sco-btn" onclick="adjScore('p',1)">+1 VP</button>
+          <button class="sco-btn" onclick="adjScore('p',-1)">−1 VP</button>
+        </div>
+      </div>
+      <div class="ph-ctrl">
+        <div class="ph-lbl">CONTROL DE PARTIDA</div>
+        <button class="ph-btn" onclick="nextPhase()">→ SIGUIENTE FASE</button>
+        <div class="turn-disp">Turno: <span class="tw ta" id="turn-lbl">AMANITA</span></div>
+        <button class="rst-btn" onclick="resetGame()">↺ REINICIAR</button>
+      </div>
+      <div class="log-wrap">
+        <div class="log-hdr">
+          <span>REGISTRO GLOBAL</span>
+          <button class="log-clr" onclick="clearLog()">LIMPIAR</button>
+        </div>
+        <div class="log-body" id="t-log"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- AMANITA -->
+<div id="view-amanita" class="view">
+<div class="pb">
+  <div class="pb-hdr" style="border-bottom-color:var(--a);">
+    <div>
+      <div class="pb-fname" style="color:var(--a-b)">AMANITA</div>
+      <div class="pb-fsub">La Red Constructora · Coloniza · Domina</div>
+    </div>
+    <div>
+      <div class="pb-vp" style="color:var(--text)" id="a-vp">0</div>
+      <div class="pb-vpl">DOMINANCIA</div>
+    </div>
+  </div>
+  <div class="turn-ban act-a" id="a-turn-ban" onclick="toggleTurn('a')">◈ ES TU TURNO, AMANITA ◈</div>
+  <button class="draw-btn da" onclick="drawCard('a')">▲ ROBAR CARTA DE COLONIZACIÓN</button>
+  <div class="sec"><div class="sec-t">MANO ACTUAL</div><div class="sec-b" id="a-hand"><span style="font-size:.53rem;color:var(--dim)">Sin cartas.</span></div></div>
+  <div class="sec"><div class="sec-t">RECURSOS</div><div class="sec-b">
+    <div class="res-g">
+      <div class="res"><div class="res-ic">▲</div><div class="res-v ra" id="ra-micelio">5</div><div class="res-l">MICELIO</div><div class="res-c"><button class="rb" onclick="adjRes('a','micelio',-1)">−</button><button class="rb" onclick="adjRes('a','micelio',1)">+</button></div></div>
+      <div class="res"><div class="res-ic">◈</div><div class="res-v ra" id="ra-esporas">3</div><div class="res-l">ESPORAS</div><div class="res-c"><button class="rb" onclick="adjRes('a','esporas',-1)">−</button><button class="rb" onclick="adjRes('a','esporas',1)">+</button></div></div>
+      <div class="res"><div class="res-ic">○</div><div class="res-v ra" id="ra-toxinas">2</div><div class="res-l">TOXINAS</div><div class="res-c"><button class="rb" onclick="adjRes('a','toxinas',-1)">−</button><button class="rb" onclick="adjRes('a','toxinas',1)">+</button></div></div>
+    </div>
+  </div></div>
+  <div class="sec"><div class="sec-t">ESTRUCTURAS</div><div class="sec-b" id="a-structs"></div></div>
+  <div class="sec"><div class="sec-t">OBJETIVOS SECRETOS</div><div class="sec-b" id="a-objs"></div></div>
+  <div class="sec"><div class="sec-t">NOTAS PRIVADAS</div><div class="sec-b"><textarea class="notes" placeholder="Estrategia, zonas objetivo..."></textarea></div></div>
+  <div class="sec"><div class="sec-t">REGISTRO LOCAL</div><div class="sec-b"><div class="ml" id="a-log"></div></div></div>
+</div></div>
+
+<!-- PÁNAEOLUS -->
+<div id="view-panaeolus" class="view">
+<div class="pb">
+  <div class="pb-hdr" style="border-bottom-color:var(--p);">
+    <div>
+      <div class="pb-fname" style="color:var(--p-b)">PÁNAEOLUS</div>
+      <div class="pb-fsub">El Dispersor · Sabotea · Regenera</div>
+    </div>
+    <div>
+      <div class="pb-vp" style="color:var(--text)" id="p-vp">0</div>
+      <div class="pb-vpl">RESILIENCIA</div>
+    </div>
+  </div>
+  <div class="turn-ban wait" id="p-turn-ban" onclick="toggleTurn('p')">Turno de AMANITA — espera...</div>
+  <button class="draw-btn dp" onclick="drawCard('p')">◉ ROBAR CARTA DE DISPERSIÓN</button>
+  <div class="sec"><div class="sec-t">MANO ACTUAL</div><div class="sec-b" id="p-hand"><span style="font-size:.53rem;color:var(--dim)">Sin cartas.</span></div></div>
+  <div class="sec"><div class="sec-t">RECURSOS</div><div class="sec-b">
+    <div class="res-g">
+      <div class="res"><div class="res-ic">◉</div><div class="res-v rp" id="rp-esporas">5</div><div class="res-l">ESPORAS</div><div class="res-c"><button class="rb" onclick="adjRes('p','esporas',-1)">−</button><button class="rb" onclick="adjRes('p','esporas',1)">+</button></div></div>
+      <div class="res"><div class="res-ic">∿</div><div class="res-v rp" id="rp-flujo">3</div><div class="res-l">FLUJO</div><div class="res-c"><button class="rb" onclick="adjRes('p','flujo',-1)">−</button><button class="rb" onclick="adjRes('p','flujo',1)">+</button></div></div>
+      <div class="res"><div class="res-ic">◌</div><div class="res-v rp" id="rp-adaptacion">2</div><div class="res-l">ADAPTACIÓN</div><div class="res-c"><button class="rb" onclick="adjRes('p','adaptacion',-1)">−</button><button class="rb" onclick="adjRes('p','adaptacion',1)">+</button></div></div>
+    </div>
+  </div></div>
+  <div class="sec"><div class="sec-t">MARCADOR DE DISRUPCIONES</div><div class="sec-b">
+    <div class="dt-l">SABOTAJES REALIZADOS</div>
+    <div class="dt" id="p-dt"></div>
+  </div></div>
+  <div class="sec"><div class="sec-t">OBJETIVOS SECRETOS</div><div class="sec-b" id="p-objs"></div></div>
+  <div class="sec"><div class="sec-t">NOTAS PRIVADAS</div><div class="sec-b"><textarea class="notes" placeholder="Zonas a sabotear, ritmo de regeneración..."></textarea></div></div>
+  <div class="sec"><div class="sec-t">REGISTRO LOCAL</div><div class="sec-b"><div class="ml" id="p-log"></div></div></div>
+</div></div>
+
+<!-- OVERLAYS -->
+<div class="confirm-ov" id="confirm-ov">
+  <div class="confirm-box">
+    <div class="confirm-icon">↺</div>
+    <div class="confirm-title">REINICIAR PARTIDA</div>
+    <div class="confirm-sub">Todo el progreso se perderá.</div>
+    <div class="confirm-btns">
+      <button class="confirm-cancel" onclick="document.getElementById('confirm-ov').classList.remove('show')">CANCELAR</button>
+      <button class="confirm-ok" onclick="doReset()">REINICIAR</button>
+    </div>
+  </div>
+</div>
+<div class="col-ov" id="col-ov"><div class="col-msg">COLAPSO DEL SOTOBOSQUE</div></div>
+<div class="win-ov" id="win-ov">
+  <div class="win-box">
+    <div class="win-title" id="win-name">AMANITA</div>
+    <div class="win-sub" id="win-sub">Victoria.</div>
+    <button class="win-close" onclick="document.getElementById('win-ov').classList.remove('show')">CERRAR</button>
+  </div>
+</div>
+<div class="conn-badge online" id="conn-badge">● EN LÍNEA</div>
+
+<!-- ══ FIREBASE SDK ══════════════════════════════════════════════════════════ -->
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+import { getDatabase, ref, set, get, onValue, update, push, serverTimestamp }
+  from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBdbBwM-75yA31Julz-tm56-2aImMohpT0",
+  authDomain: "micelio-c745d.firebaseapp.com",
+  databaseURL: "https://micelio-c745d-default-rtdb.firebaseio.com",
+  projectId: "micelio-c745d",
+  storageBucket: "micelio-c745d.firebasestorage.app",
+  messagingSenderId: "573712633302",
+  appId: "1:573712633302:web:a621480a874852ac636877"
+};
+
+const app = initializeApp(firebaseConfig);
+const db  = getDatabase(app);
+
+// ─── ESTADO LOCAL ─────────────────────────────────────────────────────────────
+let ROOM  = null;   // código de sala (4 letras)
+let ROLE  = null;   // 'host' | 'a' | 'p'
+let unsubscribe = null;
+
+// Estado del juego — espejo local del nodo Firebase
+let S = null;
+
+// ─── DATOS ESTÁTICOS ──────────────────────────────────────────────────────────
+const DECK_A = [
+  {id:0,name:'Expansión Silenciosa',type:'COLONIZACIÓN',cost:'1M',eff:'Coloniza <kw>2 zonas distintas</kw> con 1 ficha c/u. No activa extracción de Materia.'},
+  {id:1,name:'Red Profunda',        type:'CONSTRUCCIÓN', cost:'2M',eff:'Construye una <kw>estructura</kw> en zona que controles. Costo reducido en 1.'},
+  {id:2,name:'Ramificación',        type:'COLONIZACIÓN', cost:'1M',eff:'Añade <kw>2 fichas</kw> a zona que ya controles. El tablero pierde 1 Materia.'},
+  {id:3,name:'Velo Tóxico',         type:'DEFENSA',      cost:'1T',eff:'Activa toxinas. Pánaeolus pierde 1 acción si entra en esa zona este turno.'},
+  {id:4,name:'Esporulación Masiva', type:'EXPANSIÓN',    cost:'2E',eff:'Coloniza zona neutral con <kw>3 fichas</kw>. El tablero pierde 2 Humedad.'},
+  {id:5,name:'Simbiosis Calculada', type:'ESPECIAL',     cost:'0', eff:'Ambos añaden 1 ficha a zona de Pánaeolus. Ganas <kw>1 VP</kw>.'},
+  {id:6,name:'Raíz Ancla',          type:'COLONIZACIÓN', cost:'1M',eff:'Zona elegida <kw>no puede ser saboteada</kw> hasta tu próximo turno.'},
+  {id:7,name:'Extracción Profunda', type:'RECURSO',      cost:'0', eff:'Gana 3 Micelio. El tablero pierde <kw>1 Materia + 1 Humedad</kw>.'},
+];
+const DECK_P = [
+  {id:0,name:'Dispersión Rápida',   type:'DISPERSIÓN',   cost:'1E',eff:'Coloca <kw>2 fichas</kw> en zonas distintas. No requiere turno activo.'},
+  {id:1,name:'Sabotaje Silencioso', type:'DISRUPCIÓN',   cost:'1F',eff:'Elimina <kw>1 colonia</kw> de Amanita. El tablero recupera 1 Materia.'},
+  {id:2,name:'Red de Humedad',      type:'REGENERACIÓN', cost:'2E',eff:'HUMEDAD del tablero +2. Ganas <kw>1 VP</kw> de Resiliencia.'},
+  {id:3,name:'Invasión Oportunista',type:'DISPERSIÓN',   cost:'1E',eff:'Entra en la zona con más colonias de Amanita con <kw>3 fichas</kw>.'},
+  {id:4,name:'Esporas Voraces',     type:'DISRUPCIÓN',   cost:'2E',eff:'Elimina <kw>2 colonias</kw> de Amanita. Si queda neutral: <kw>+2 VP</kw>.'},
+  {id:5,name:'Simbiosis Táctica',   type:'ESPECIAL',     cost:'1A',eff:'Ambos añaden 1 ficha a zona compartida. Ganas <kw>2 VP</kw>.'},
+  {id:6,name:'Regeneración Activa', type:'REGENERACIÓN', cost:'1F',eff:'MATERIA +1 y HUMEDAD +1. Si alguno estaba ≤4: <kw>+2 VP adicionales</kw>.'},
+  {id:7,name:'Adaptación Total',    type:'ESPECIAL',     cost:'2A',eff:'Copia el tipo de efecto de la última carta jugada por Amanita.'},
+];
+const CARD_FX = {
+  a:{
+    0:{mat:0,hum:0},1:{mat:0,hum:0},2:{mat:-1,hum:0},3:{mat:0,hum:0},
+    4:{mat:0,hum:-2},5:{mat:0,hum:0,vpA:1},6:{mat:0,hum:0},7:{mat:-1,hum:-1}
+  },
+  p:{
+    0:{mat:0,hum:0},1:{mat:1,hum:0,disrupt:true},2:{mat:0,hum:2,vpP:1},
+    3:{mat:0,hum:0},4:{mat:0,hum:0,disrupt:true},5:{mat:0,hum:0,vpP:2},
+    6:{mat:1,hum:1},7:{mat:0,hum:0}
+  }
+};
+
+function freshState(){
+  return {
+    ronda:1, phase:0, turn:'a',
+    scores:{a:0,p:0},
+    ind:{hum:8,mat:8},
+    zones:[
+      {id:'Z-01',name:'Canopia',  a:2,p:2},
+      {id:'Z-02',name:'Humus',    a:2,p:2},
+      {id:'Z-03',name:'Raíz',     a:2,p:2},
+      {id:'Z-04',name:'Corriente',a:2,p:2},
+      {id:'Z-05',name:'Sombra',   a:2,p:2},
+      {id:'Z-06',name:'Luz',      a:2,p:2},
+    ],
+    log:[],
+    collapsed:false,
+    a:{
+      res:{micelio:5,esporas:3,toxinas:2},
+      hand:[],played:[],disruptions:0,
+      structs:[
+        {id:0,name:'Red Primaria',   eff:'+1 Micelio/ronda en zonas controladas',cost:'2E',built:false},
+        {id:1,name:'Hifa Defensiva', eff:'Cancela 1 sabotaje por ronda',         cost:'3M',built:false},
+        {id:2,name:'Cuerpo Fructífero',eff:'+2 VP final si controlas 3+ zonas',  cost:'4M+2E',built:false},
+        {id:3,name:'Red de Toxinas', eff:'Zona: −1 acción a Pánaeolus al entrar',cost:'2T',built:false},
+      ],
+      objs:[
+        {id:0,text:'Controla 4 zonas al final de Ronda 4',vp:4,done:false},
+        {id:1,text:'Construye 2 estructuras antes de Ronda 5',vp:3,done:false},
+        {id:2,text:'Extrae recursos en 5 turnos sin colapso',vp:5,done:false},
+      ],
+      log:[],
+      deckPool: shuffle([0,1,2,3,4,5,6,7])
+    },
+    p:{
+      res:{esporas:5,flujo:3,adaptacion:2},
+      hand:[],played:[],disruptions:0,
+      objs:[
+        {id:0,text:'Sabotea 5 colonias de Amanita antes de R5',vp:4,done:false},
+        {id:1,text:'Regenera los indicadores 3 veces en total',vp:3,done:false},
+        {id:2,text:'Nunca dejes que Amanita controle 4+ zonas',vp:5,done:false},
+      ],
+      log:[],
+      deckPool: shuffle([0,1,2,3,4,5,6,7])
+    }
+  };
+}
+
+function shuffle(a){
+  const b=[...a];
+  for(let i=b.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]];}
+  return b;
+}
+
+// ─── FIREBASE HELPERS ─────────────────────────────────────────────────────────
+function roomRef(path=''){return ref(db,`rooms/${ROOM}${path?'/'+path:''}`);}
+
+async function writeState(newS){
+  S=newS;
+  await set(roomRef('state'), newS);
+}
+
+async function patchState(partial){
+  // merge superficial sobre estado actual
+  const next = deepMerge(S, partial);
+  S = next;
+  await set(roomRef('state'), next);
+}
+
+function deepMerge(base, patch){
+  const out = Array.isArray(base) ? [...base] : {...base};
+  for(const k in patch){
+    if(patch[k]!==null && typeof patch[k]==='object' && !Array.isArray(patch[k]) && typeof base[k]==='object' && !Array.isArray(base[k])){
+      out[k]=deepMerge(base[k],patch[k]);
+    }else{
+      out[k]=patch[k];
+    }
+  }
+  return out;
+}
+
+async function appendLog(who, txt){
+  const now = new Date();
+  const t = `${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+  const entry = {t, w:who, l:who==='a'?'AMA':who==='p'?'PÁN':'SYS', x:txt};
+  const newLog = [entry, ...(S.log||[])].slice(0,80);
+  S.log = newLog;
+  await set(roomRef('state/log'), newLog);
+  renderLog();
+}
+
+// ─── LOBBY ────────────────────────────────────────────────────────────────────
+function randCode(){
+  const chars='ABCDEFGHJKLMNPQRSTUVWXYZ';
+  return Array.from({length:4},()=>chars[Math.floor(Math.random()*chars.length)]).join('');
+}
+
+async function createRoom(){
+  setLoading(true);
+  ROOM = randCode();
+  ROLE = 'host';
+  const state = freshState();
+  await set(ref(db,`rooms/${ROOM}`), {
+    state,
+    roles:{host:true,a:false,p:false},
+    created: Date.now()
+  });
+  S = state;
+  document.getElementById('room-code-disp').textContent = ROOM;
+  document.getElementById('lobby-main').style.display='none';
+  document.getElementById('lobby-waiting').style.display='block';
+  setLoading(false);
+  // Escuchar cuando se unan jugadores
+  onValue(ref(db,`rooms/${ROOM}/roles`), snap=>{
+    const r = snap.val()||{};
+    const parts=[];
+    if(r.a) parts.push('▲ AMANITA');
+    if(r.p) parts.push('◉ PÁNAEOLUS');
+    document.getElementById('waiting-msg').innerHTML =
+      parts.length ? `Conectados: <b>${parts.join(' · ')}</b>` : 'Esperando jugadores...';
+    if(r.a && r.p){
+      document.getElementById('waiting-msg').innerHTML='<b>¡Todos conectados!</b> Iniciando...';
+      setTimeout(()=>enterGame('host'), 800);
+    }
+  });
+}
+
+async function joinRoom(role){
+  const code = document.getElementById('room-input').value.trim().toUpperCase();
+  if(code.length!==4){showErr('Ingresa un código de 4 letras');return;}
+  setLoading(true);
+  try{
+    const snap = await get(ref(db,`rooms/${code}`));
+    if(!snap.exists()){showErr('Sala no encontrada');setLoading(false);return;}
+    const data = snap.val();
+    if(data.roles && data.roles[role]){showErr(`${role==='a'?'AMANITA':'PÁNAEOLUS'} ya está en esta sala`);setLoading(false);return;}
+    ROOM = code;
+    ROLE = role;
+    S = data.state;
+    await update(ref(db,`rooms/${ROOM}/roles`),{[role]:true});
+    setLoading(false);
+    enterGame(role);
+  }catch(e){
+    showErr('Error de conexión');setLoading(false);
+  }
+}
+
+function showErr(msg){
+  document.getElementById('lobby-err').textContent=msg;
+  document.getElementById('room-input').classList.add('err');
+  setTimeout(()=>document.getElementById('room-input').classList.remove('err'),500);
+}
+function setLoading(v){
+  document.getElementById('lobby-loading').style.display=v?'block':'none';
+}
+
+// ─── ENTRAR AL JUEGO ──────────────────────────────────────────────────────────
+function enterGame(role){
+  document.getElementById('lobby').classList.add('gone');
+  document.getElementById('main-nav').style.display='grid';
+  // Mostrar tab apropiada según rol
+  if(role==='a') showView('amanita');
+  else if(role==='p') showView('panaeolus');
+  else showView('tablero');
+  // Escuchar cambios en el estado
+  subscribeToState();
+  renderAll();
+}
+
+function subscribeToState(){
+  if(unsubscribe) unsubscribe();
+  const stateRef = roomRef('state');
+  unsubscribe = onValue(stateRef, snap=>{
+    const newS = snap.val();
+    if(!newS) return;
+    S = newS;
+    renderAll();
+    updateConnBadge(true);
+  }, ()=>updateConnBadge(false));
+}
+
+function updateConnBadge(online){
+  const b=document.getElementById('conn-badge');
+  b.className='conn-badge '+(online?'online':'offline');
+  b.textContent=online?'● EN LÍNEA':'● SIN CONEXIÓN';
+}
+
+// ─── NAV ──────────────────────────────────────────────────────────────────────
+window.showView = function(v){
+  ['tablero','amanita','panaeolus'].forEach(id=>{
+    document.getElementById('view-'+id).classList.toggle('show',id===v);
+  });
+  document.querySelectorAll('.nav-tab').forEach((el,i)=>{
+    el.className='nav-tab';
+    if(i===0&&v==='tablero')el.classList.add('active-t');
+    if(i===1&&v==='amanita')el.classList.add('active-a');
+    if(i===2&&v==='panaeolus')el.classList.add('active-p');
+  });
+};
+
+// ─── RENDER ───────────────────────────────────────────────────────────────────
+function renderAll(){
+  if(!S)return;
+  renderZones();renderInds();renderPhase();renderScores();renderLog();
+  syncTurnBanners();syncPlayerVP();
+  renderHand('a');renderHand('p');
+  renderStructs();renderDisrupt();
+  renderObjs('a');renderObjs('p');
+  renderResources();
+}
+
+function renderZones(){
+  if(!S)return;
+  document.getElementById('zones-grid').innerHTML=S.zones.map((z,i)=>{
+    const tot=z.a+z.p;
+    const fa=tot>0?(z.a/tot)*100:50,fp=tot>0?(z.p/tot)*100:50;
+    const cls=z.a>z.p?'za':z.p>z.a?'zp':'zn';
+    const lbl=z.a>z.p?'◈ AMA':z.p>z.a?'◈ PÁN':'— NEU';
+    return`<div class="zone ${cls}">
+      <div class="z-id">${z.id}</div>
+      <div class="z-name">${z.name}</div>
+      <div class="tug"><div class="tug-a" style="flex:${fa}"></div><div class="tug-p" style="flex:${fp}"></div></div>
+      <div class="z-cnt"><span class="z-ca">${z.a}</span><span class="z-cc">${lbl}</span><span class="z-cp">${z.p}</span></div>
+      <div class="z-acts">
+        <button class="zb za" onclick="colonize(${i})">+A</button>
+        <button class="zb zp" onclick="pDisp(${i})">+P</button>
+        <button class="zb sab" onclick="sabotage(${i})">⚡</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function renderInds(){
+  if(!S)return;
+  ['hum','mat'].forEach(k=>{
+    const v=S.ind[k];
+    document.getElementById('val-'+k).textContent=v;
+    document.getElementById('bar-'+k).style.width=(v/10*100)+'%';
+    const el=document.getElementById('ind-'+k);
+    el.className='ind'+(v<=2?' danger':v<=4?' warn':'');
+  });
+  const col=S.ind.hum<=0||S.ind.mat<=0;
+  document.getElementById('col-ov').classList.toggle('show',col);
+}
+
+function renderPhase(){
+  if(!S)return;
+  const phases=['colonizar','dispersar','resolver'];
+  const labels=['COLONIZAR','DISPERSAR','RESOLVER'];
+  const tag=document.getElementById('t-phase-tag');
+  tag.textContent=labels[S.phase]; tag.className='ph-tag '+phases[S.phase];
+  document.getElementById('t-ronda').textContent=S.ronda;
+  const who=S.turn==='a'?'AMANITA':'PÁNAEOLUS';
+  const col=S.turn==='a'?'var(--a-b)':'var(--p-b)';
+  const tw=document.getElementById('t-turn');
+  tw.textContent=who; tw.style.color=col;
+  const tl=document.getElementById('turn-lbl');
+  tl.textContent=who; tl.className='tw t'+S.turn;
+}
+
+function renderScores(){
+  if(!S)return;
+  document.getElementById('sc-a').textContent=S.scores.a;
+  document.getElementById('sc-p').textContent=S.scores.p;
+}
+
+function syncPlayerVP(){
+  if(!S)return;
+  const ae=document.getElementById('a-vp');
+  const pe=document.getElementById('p-vp');
+  if(ae)ae.textContent=S.scores.a;
+  if(pe)pe.textContent=S.scores.p;
+}
+
+function syncTurnBanners(){
+  if(!S)return;
+  const ab=document.getElementById('a-turn-ban');
+  const pb=document.getElementById('p-turn-ban');
+  if(!ab||!pb)return;
+  if(S.turn==='a'){
+    ab.className='turn-ban act-a'; ab.textContent='◈ ES TU TURNO, AMANITA ◈';
+    pb.className='turn-ban wait';  pb.textContent='Turno de AMANITA — espera...';
+  }else{
+    ab.className='turn-ban wait';  ab.textContent='Turno de PÁNAEOLUS — espera...';
+    pb.className='turn-ban act-p'; pb.textContent='◉ ES TU TURNO, PÁNAEOLUS ◉';
+  }
+}
+
+function renderLog(){
+  if(!S)return;
+  const log=S.log||[];
+  document.getElementById('t-log').innerHTML=log.slice(0,30).map(e=>
+    `<div class="le"><span class="le-t">${e.t||''}</span><span class="le-w l${e.w}">${e.l}</span><span class="le-x">${e.x}</span></div>`
+  ).join('');
+}
+
+function renderResources(){
+  if(!S)return;
+  const a=S.a.res, p=S.p.res;
+  ['micelio','esporas','toxinas'].forEach(k=>{
+    const el=document.getElementById(`ra-${k}`);
+    if(el)el.textContent=a[k]??0;
+  });
+  ['esporas','flujo','adaptacion'].forEach(k=>{
+    const el=document.getElementById(`rp-${k}`);
+    if(el)el.textContent=p[k]??0;
+  });
+}
+
+function renderHand(f){
+  if(!S)return;
+  const pl=S[f];
+  const el=document.getElementById(`${f}-hand`);
+  if(!el)return;
+  if(!pl.hand||pl.hand.length===0){el.innerHTML='<span style="font-size:.52rem;color:var(--dim)">Sin cartas.</span>';return;}
+  const deck=f==='a'?DECK_A:DECK_P;
+  el.innerHTML=pl.hand.map(c=>{
+    const card=deck[c.id];
+    const played=(pl.played||[]).includes(c.iid);
+    const eff=card.eff.replace(/<kw>/g,'<span class="kw k'+f+'">').replace(/<\/kw>/g,'</span>');
+    const acts=f==='a'
+      ?`<button class="cta col" onclick="playCard('a','${c.iid}','COLONIZAR')">▲ COL</button>
+        <button class="cta bld" onclick="playCard('a','${c.iid}','CONSTRUIR')">◈ BUILD</button>`
+      :`<button class="cta dis" onclick="playCard('p','${c.iid}','DISPERSAR')">◉ DIS</button>
+        <button class="cta sab" onclick="playCard('p','${c.iid}','SABOTEAR')">⚡ SAB</button>
+        <button class="cta reg" onclick="playCard('p','${c.iid}','REGENERAR')">↑ REG</button>`;
+    return`<div class="card c${f} ${played?'played':''}">
+      <div class="c-hdr"><div class="c-name">${card.name}</div><div class="c-cost c${f}">${card.cost}</div></div>
+      <div class="c-type">${card.type}</div>
+      <div class="c-eff">${eff}</div>
+      ${!played?`<div class="c-acts">${acts}<button class="cta dsc" onclick="discardCard('${f}','${c.iid}')">✕</button></div>`:''}
+    </div>`;
+  }).join('');
+}
+
+function renderStructs(){
+  if(!S)return;
+  const el=document.getElementById('a-structs');
+  if(!el)return;
+  el.innerHTML=S.a.structs.map(s=>`
+    <div class="str ${s.built?'built':''}" onclick="toggleStruct(${s.id})">
+      <div class="str-ic">${s.built?'▲':'○'}</div>
+      <div><div class="str-n">${s.name}</div><div class="str-e">${s.eff}</div></div>
+      <div class="str-co">${s.cost}</div>
+    </div>`).join('');
+}
+
+function renderDisrupt(){
+  if(!S)return;
+  const el=document.getElementById('p-dt');
+  if(!el)return;
+  const d=S.p.disruptions||0;
+  el.innerHTML=Array.from({length:10},(_,i)=>
+    `<div class="dtc ${i<d?'on':''}" onclick="adjDisrupt(${i})">${i+1}</div>`
+  ).join('');
+}
+
+function renderObjs(f){
+  if(!S)return;
+  const el=document.getElementById(`${f}-objs`);
+  if(!el)return;
+  el.innerHTML=S[f].objs.map(o=>`
+    <div class="obj ${o.done?'done':''}${f==='p'?' po':''}" onclick="toggleObj('${f}',${o.id})">
+      <div class="obj-ck o${f}">${o.done?'✓':''}</div>
+      <div class="obj-t">${o.text}</div>
+      <div class="obj-v o${f}">+${o.vp}</div>
+    </div>`).join('');
+}
+
+// ─── ACCIONES: escriben a Firebase ────────────────────────────────────────────
+// Clonar estado, mutar, escribir de vuelta
+function cloneS(){ return JSON.parse(JSON.stringify(S)); }
+
+window.colonize = async function(i){
+  const ns=cloneS();
+  const z=ns.zones[i]; z.a=Math.min(z.a+1,6);
+  await writeState(ns);
+  await appendLog('a',`[TABLERO] Coloniza ${z.name} → ${z.a}A/${z.p}P`);
+};
+window.pDisp = async function(i){
+  const ns=cloneS();
+  const z=ns.zones[i]; z.p=Math.min(z.p+1,6);
+  await writeState(ns);
+  await appendLog('p',`[TABLERO] Dispersa en ${z.name} → ${z.a}A/${z.p}P`);
+};
+window.sabotage = async function(i){
+  const ns=cloneS();
+  const z=ns.zones[i];
+  if(z.a<=0){await appendLog('p',`Sabotaje fallido en ${z.name}`);return;}
+  z.a=Math.max(z.a-1,0);
+  ns.ind.mat=Math.min(10,ns.ind.mat+1);
+  ns.scores.p+=1;
+  await writeState(ns);
+  await appendLog('p',`[TABLERO] Sabotea ${z.name} → MAT+1 · +1VP`);
+};
+
+window.adjInd = async function(k,d){
+  const ns=cloneS();
+  ns.ind[k]=Math.max(0,Math.min(10,ns.ind[k]+d));
+  await writeState(ns);
+  await appendLog('sys',`${k.toUpperCase()} ajustado → ${ns.ind[k]}`);
+};
+
+window.adjScore = async function(f,d){
+  const ns=cloneS();
+  ns.scores[f]=Math.max(0,ns.scores[f]+d);
+  await writeState(ns);
+  await appendLog('sys',`${f==='a'?'AMA':'PÁN'} ${d>0?'+':''}${d}VP → ${ns.scores[f]}`);
+};
+
+window.nextPhase = async function(){
+  const ns=cloneS();
+  ns.phase=(ns.phase+1)%3;
+  if(ns.phase===0){
+    if(ns.ronda>=7){await writeState(ns);doEndGame(ns);return;}
+    doScoreRound(ns);
+    ns.ronda++;
+    ns.turn=ns.turn==='a'?'p':'a';
+    await writeState(ns);
+    await appendLog('sys',`── RONDA ${ns.ronda} · Inicia ${ns.turn==='a'?'AMANITA':'PÁNAEOLUS'} ──`);
+  }else if(ns.phase===1){
+    ns.turn='p';
+    await writeState(ns);
+    await appendLog('sys','Fase DISPERSAR — turno de PÁNAEOLUS');
+  }else{
+    await writeState(ns);
+    await appendLog('sys','Fase RESOLVER — evalúa zonas');
+  }
+};
+
+function doScoreRound(ns){
+  let va=0,vp=0;
+  ns.zones.forEach(z=>{if(z.a>z.p)va++;else if(z.p>z.a)vp++;});
+  ns.scores.a+=va; ns.scores.p+=vp;
+  const ac=ns.zones.filter(z=>z.a>z.p).length;
+  const dr=Math.floor(ac/2);
+  if(dr>0) ns.ind.mat=Math.max(0,ns.ind.mat-dr);
+  const pc=ns.zones.filter(z=>z.p>z.a).length;
+  if(pc>=2) ns.ind.mat=Math.min(10,ns.ind.mat+1);
+  const entry={t:ts(),w:'sys',l:'SYS',x:`Puntos R${ns.ronda}: AMA+${va}·PÁN+${vp} → ${ns.scores.a}/${ns.scores.p}`};
+  ns.log=[entry,...(ns.log||[])].slice(0,80);
+}
+
+function doEndGame(ns){
+  doScoreRound(ns);
+  const w=ns.scores.a>ns.scores.p?'a':ns.scores.p>ns.scores.a?'p':null;
+  writeState(ns).then(()=>{
+    if(w) setTimeout(()=>showWin(w),600);
+    else appendLog('sys','══ EMPATE ══');
+  });
+}
+
+function showWin(w){
+  const ov=document.getElementById('win-ov');
+  const nm=document.getElementById('win-name');
+  const sb=document.getElementById('win-sub');
+  if(w==='a'){nm.textContent='AMANITA';nm.style.color='var(--a-b)';sb.textContent='La red se asienta. El sotobosque colonizado.';}
+  else{nm.textContent='PÁNAEOLUS';nm.style.color='var(--p-b)';sb.textContent='La dispersión triunfa. El sistema sobrevive.';}
+  ov.classList.add('show');
+}
+
+window.resetGame = function(){document.getElementById('confirm-ov').classList.add('show');};
+window.doReset = async function(){
+  document.getElementById('confirm-ov').classList.remove('show');
+  const ns=freshState();
+  await writeState(ns);
+  await appendLog('sys','═══ PARTIDA REINICIADA ═══');
+  document.getElementById('a-log').innerHTML='';
+  document.getElementById('p-log').innerHTML='';
+};
+window.clearLog = async function(){
+  const ns=cloneS(); ns.log=[];
+  await writeState(ns); renderLog();
+};
+
+window.toggleTurn = async function(f){
+  if(!S||S.turn!==f)return;
+  const ns=cloneS();
+  ns.turn=f==='a'?'p':'a';
+  await writeState(ns);
+  await appendLog('sys',`Turno → ${ns.turn==='a'?'AMANITA':'PÁNAEOLUS'}`);
+};
+
+window.drawCard = async function(f){
+  const ns=cloneS();
+  const pl=ns[f];
+  if((pl.hand||[]).length>=5){alert('Mano llena (máx 5)');return;}
+  let pool=pl.deckPool||[];
+  if(pool.length===0){pool=shuffle([0,1,2,3,4,5,6,7]);await appendLog(f,'Mazo rebarajado');}
+  const id=pool.pop();
+  pl.deckPool=pool;
+  pl.hand=[...(pl.hand||[]),{id,iid:`${f}${Date.now()}`}];
+  await writeState(ns);
+  const deck=f==='a'?DECK_A:DECK_P;
+  await appendLog(f,`Robaste: ${deck[id].name}`);
+};
+
+window.playCard = async function(f,iid,action){
+  const ns=cloneS();
+  const pl=ns[f];
+  const cardEntry=(pl.hand||[]).find(c=>c.iid===iid);
+  if(!cardEntry)return;
+  (pl.played=pl.played||[]).push(iid);
+  const deck=f==='a'?DECK_A:DECK_P;
+  const card=deck[cardEntry.id];
+  const fx=CARD_FX[f][card.id]||{};
+  let extra='';
+  if(fx.mat){ns.ind.mat=Math.max(0,Math.min(10,ns.ind.mat+fx.mat));extra+=` MAT${fx.mat>0?'+':''}${fx.mat}`;}
+  if(fx.hum){ns.ind.hum=Math.max(0,Math.min(10,ns.ind.hum+fx.hum));extra+=` HUM${fx.hum>0?'+':''}${fx.hum}`;}
+  if(f==='p'&&card.id===6&&(ns.ind.mat<=4||ns.ind.hum<=4)){ns.scores.p+=2;extra+=' +2VP(umbral)';}
+  if(fx.vpA){ns.scores.a+=fx.vpA;extra+=` +${fx.vpA}VP`;}
+  if(fx.vpP){ns.scores.p+=fx.vpP;extra+=` +${fx.vpP}VP`;}
+  if(fx.disrupt||action==='SABOTEAR') pl.disruptions=(pl.disruptions||0)+1;
+  await writeState(ns);
+  await appendLog(f,`[${action}] ${card.name}${extra}`);
+  // log local
+  addLocalLog(f,`[${action}] ${card.name}${extra}`);
+};
+
+window.discardCard = async function(f,iid){
+  const ns=cloneS();
+  ns[f].hand=(ns[f].hand||[]).filter(c=>c.iid!==iid);
+  await writeState(ns);
+  await appendLog(f,'Carta descartada');
+  addLocalLog(f,'Carta descartada');
+};
+
+window.adjRes = async function(f,k,d){
+  const ns=cloneS();
+  ns[f].res[k]=Math.max(0,(ns[f].res[k]||0)+d);
+  await writeState(ns);
+};
+
+window.toggleStruct = async function(i){
+  const ns=cloneS();
+  const s=ns.a.structs[i]; s.built=!s.built;
+  await writeState(ns);
+  await appendLog('a',s.built?`Estructura construida: ${s.name}`:`Estructura derrumbada: ${s.name}`);
+  addLocalLog('a',s.built?`Construida: ${s.name}`:`Derrumbada: ${s.name}`);
+};
+
+window.adjDisrupt = async function(i){
+  const ns=cloneS();
+  const d=ns.p.disruptions||0;
+  ns.p.disruptions=d===i+1?i:i+1;
+  await writeState(ns);
+};
+
+window.toggleObj = async function(f,i){
+  const ns=cloneS();
+  const o=ns[f].objs[i]; o.done=!o.done;
+  if(o.done) ns.scores[f]+=o.vp;
+  else ns.scores[f]-=o.vp;
+  await writeState(ns);
+  await appendLog(f,o.done?`Objetivo: +${o.vp}VP`:'Objetivo desmarcado');
+  addLocalLog(f,o.done?`Objetivo: +${o.vp}VP`:'Objetivo desmarcado');
+};
+
+// ─── LOG LOCAL (no va a Firebase) ─────────────────────────────────────────────
+const localLog = {a:[],p:[]};
+function addLocalLog(f,txt){
+  localLog[f].unshift(txt);
+  if(localLog[f].length>20) localLog[f].pop();
+  const el=document.getElementById(`${f}-log`);
+  if(el) el.innerHTML=localLog[f].slice(0,10).map(t=>
+    `<div class="ml-i"><b class="m${f}">${f==='a'?'AMA':'PÁN'}</b> ${t}</div>`
+  ).join('');
+}
+
+function ts(){
+  const now=new Date();
+  return`${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
+}
+
+// Exponer lobby functions al scope global
+window.createRoom = createRoom;
+window.joinRoom   = joinRoom;
+
+</script>
+</body>
+</html>
